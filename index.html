@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#ffe3ef">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Smoosh Studio</title>
+<link rel="stylesheet" href="style.css?v=5">
+</head>
+<body data-mode="play">
+<div id="app">
+  <main id="stage">
+    <div class="bokeh" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <canvas id="gl"></canvas>
+    <canvas id="fx"></canvas>
+
+    <header id="hud">
+      <div class="logo">Smoosh<span>Studio</span></div>
+      <div class="hud-right">
+        <div class="counter" title="Total squishes"><b>✦</b><span id="count">0</span></div>
+        <button id="mute" class="icon-btn" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor"/>
+            <path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6"/>
+            <path class="wave" d="M18 6.5a7.8 7.8 0 0 1 0 11"/>
+            <path class="cross" d="M16 9.5l5 5m0-5l-5 5"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="toast" role="status"></div>
+    <div id="brief" hidden><b id="briefFrom"></b> <span id="briefText"></span></div>
+    <div id="stageFoot">
+      <div id="hint">tap · hold · drag to squish</div>
+      <div id="nameTag"></div>
+    </div>
+    <div id="nogl" hidden>This game needs WebGL, which isn't available in this browser.</div>
+  </main>
+
+  <section id="panel">
+    <div class="play">
+      <div id="shelf" class="shelf"></div>
+      <div class="row">
+        <button id="editBtn" class="btn ghost">Edit</button>
+        <button id="newBtn" class="btn primary">＋ Make a squishy</button>
+        <button id="delBtn" class="btn ghost">Delete</button>
+      </div>
+      <div class="row minor">
+        <button id="askBtn" class="btn ghost">💌 Request a squishy</button>
+        <button id="inboxBtn" class="btn ghost" hidden>Requests<i id="inboxCount" class="badge"></i></button>
+        <button id="shareBtn" class="btn ghost">Share</button>
+      </div>
+    </div>
+    <div class="make">
+      <div class="row">
+        <input id="nameInput" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Squishy name">
+        <button id="randBtn" class="btn ghost">🎲 Surprise</button>
+      </div>
+      <div id="tabs" class="tabs" role="tablist"></div>
+      <div id="options" class="options"></div>
+      <div class="row">
+        <button id="cancelBtn" class="btn ghost">Cancel</button>
+        <button id="saveBtn" class="btn primary">Save squishy ✓</button>
+      </div>
+    </div>
+
+    <div class="ask">
+      <h2>Request a squishy</h2>
+      <p class="lead">Tell us what you'd love and we'll make it just for you.</p>
+      <div class="row">
+        <input id="askName" class="field" type="text" maxlength="20" autocomplete="off" placeholder="Your name" aria-label="Your name">
+        <select id="askFill" class="field" aria-label="Squish feel"></select>
+      </div>
+      <div class="row">
+        <textarea id="askText" class="field" maxlength="200" placeholder="My dream squishy is… (a sleepy purple kitty with sprinkles?)" aria-label="Describe your dream squishy"></textarea>
+      </div>
+      <div id="askColors" class="swatch-row" aria-label="Favourite colour"></div>
+      <div class="row">
+        <button id="askCancel" class="btn ghost">Cancel</button>
+        <button id="askSend" class="btn primary">Send request 💌</button>
+      </div>
+    </div>
+
+    <div class="inbox">
+      <h2>Squishy requests</h2>
+      <div id="inboxList" class="inbox-list"></div>
+      <div class="row">
+        <button id="inboxBack" class="btn ghost">Back</button>
+      </div>
+    </div>
+
+    <div class="gift">
+      <div class="card"><b id="giftTitle"></b><span id="giftSub"></span></div>
+      <div class="row">
+        <button id="giftSkip" class="btn ghost">Not now</button>
+        <button id="giftKeep" class="btn primary">Keep it ♥</button>
+        <button id="giftShare" class="btn ghost">Share</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="sheet" hidden>
+    <div class="sheet-card" role="dialog" aria-labelledby="sheetTitle">
+      <h2 id="sheetTitle"></h2>
+      <p id="sheetHelp" class="lead"></p>
+      <div id="sheetNames" class="row">
+        <input id="giftFor" class="field" type="text" maxlength="20" autocomplete="off" placeholder="Who is it for?" aria-label="Who is it for?">
+        <input id="giftBy" class="field" type="text" maxlength="20" autocomplete="off" placeholder="From (your name)" aria-label="From">
+      </div>
+      <div class="row"><input id="sheetLink" class="field" type="text" readonly aria-label="Link"></div>
+      <p id="sheetWarn" class="warn-note" hidden>This link only opens on this computer for now. To send it to other people, the game needs to be put online first.</p>
+      <div class="row">
+        <button id="sheetDone" class="btn ghost">Done</button>
+        <button id="sheetCopy" class="btn primary">Copy link</button>
+        <button id="sheetShare" class="btn ghost">Share…</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/sprite.js?v=5"></script>
+<script src="js/softbody.js?v=5"></script>
+<script src="js/audio.js?v=5"></script>
+<script src="js/links.js?v=5"></script>
+<script src="js/main.js?v=5"></script>
+</body>
+</html>
