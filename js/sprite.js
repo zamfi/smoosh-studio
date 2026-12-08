@@ -97,6 +97,9 @@ const Sprite = (() => {
   }
 
   // ---------- shapes ----------
+  // ice cream: a scoop with a wavy skirt, sitting on a cone
+  const scoopPath = () => union(ell(256, 192, 152, 146), ell(150, 300, 46, 34), ell(222, 316, 48, 36), ell(292, 316, 48, 36), ell(362, 300, 46, 34));
+  const conePath = () => roundPoly([[122, 296], [390, 296], [256, 492]], 16);
   const earPink = (d) => mix(d.color, '#ff8fb3', 0.6);
   const SHAPES = {
     mochi: {
@@ -214,6 +217,41 @@ const Sprite = (() => {
         return p;
       },
       face: { y: 386, gap: 46, s: 0.72, my: 410 }, hl: [140, 160], top: 65, bot: 475, drip: 0.52,
+    },
+    cone: {
+      label: 'Ice cream',
+      build: () => union(scoopPath(), conePath()),
+      face: { y: 198, gap: 56, s: 0.95 }, hl: [184, 112], top: 46, bot: 490, drip: 0.2,
+      // The colour, pattern and topping belong to the scoop; the cone is always waffle.
+      // It is painted on its own canvas so the scoop can be cut out of it cleanly.
+      over(ctx, d, size) {
+        const k = size / 512, c = makeCanvas(size), o = c.getContext('2d');
+        const cone = conePath(), scoop = scoopPath();
+        o.scale(k, k);
+        const g = o.createLinearGradient(122, 0, 390, 0);
+        g.addColorStop(0, '#f6cf90'); g.addColorStop(1, '#dfa558');
+        o.fillStyle = g;
+        o.fill(cone);
+        o.save();
+        o.clip(cone);
+        o.fillStyle = 'rgba(160,98,38,.42)';
+        for (const a of [0.62, -0.62]) {
+          o.save(); o.translate(256, 390); o.rotate(a);
+          for (let x = -300; x <= 300; x += 30) o.fillRect(x, -300, 5, 600);
+          o.restore();
+        }
+        o.restore();
+        o.globalCompositeOperation = 'source-atop';      // the scoop's shadow falls on the cone
+        o.shadowColor = 'rgba(110,60,20,.4)'; o.shadowBlur = 16 * k; o.shadowOffsetY = 10 * k;
+        o.fill(scoop);
+        o.shadowColor = 'transparent';
+        o.globalCompositeOperation = 'destination-out';  // the scoop sits in front of the cone
+        o.fill(scoop);
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(c, 0, 0);
+        ctx.restore();
+      },
     },
   };
 
@@ -486,6 +524,7 @@ const Sprite = (() => {
     drawPattern(ctx, d, sh, 'base');
     drawTopping(ctx, d, sh);
     drawPattern(ctx, d, sh, 'top');
+    if (sh.over) sh.over(ctx, d, size);
 
     // soft inner shading: an inverse mask casts blurred shadows back into the body
     const inv = makeCanvas(size), ic = inv.getContext('2d');

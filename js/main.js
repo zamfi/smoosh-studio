@@ -18,7 +18,7 @@
     mochi: ['Mochi', 'Dango', 'Puff'], bunny: ['Bun', 'Flopsy', 'Hopper'], cat: ['Mew', 'Whiskers', 'Purr'],
     bear: ['Cub', 'Teddy', 'Honeybear'], frog: ['Ribbit', 'Lily', 'Hops'], star: ['Twinkle', 'Starlet', 'Nova'],
     heart: ['Sweetheart', 'Lovebug', 'Darling'], cloud: ['Nimbus', 'Cumulus', 'Drift'], ghost: ['Boo', 'Wisp', 'Spook'],
-    donut: ['Sprinkle', 'Glaze', 'Ring'],
+    donut: ['Sprinkle', 'Glaze', 'Ring'], cone: ['Scoop', 'Sundae', 'Swirl'],
   };
   const newName = (shape) => pick(ADJ) + ' ' + pick(NOUN[shape] || ['Squish']);
 
