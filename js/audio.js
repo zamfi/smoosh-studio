@@ -3,14 +3,36 @@
    noise plus soft sine "thumps" and "bloops", panned to wherever you touch.
    Each filling has its own voice for press, release and ongoing wobble. */
 const ASMR = (() => {
-  let ac = null, master = null, noise = null, muted = false, acc = 0;
+  let ac = null, master = null, noise = null, muted = false, acc = 0, late = null;
   const R = (a, b) => a + Math.random() * (b - a);
+  const live = () => ac && !muted && ac.state === 'running';
+
+  // Phones start the sound engine paused and only let a finished tap wake it, so the
+  // very first squish would be silent: remember it and play it the moment sound is on.
+  function wake() {
+    if (!ac || ac.state === 'running') return;
+    try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* not allowed yet */ }
+  }
+  function flush() {
+    if (!ac || ac.state !== 'running') return;
+    const l = late;
+    late = null;
+    if (l && live() && performance.now() - l.at < 700) l.fn();
+  }
+  const play = (fn) => {
+    if (!ac || muted) return;
+    if (ac.state === 'running') fn(); else late = { fn, at: performance.now() };
+  };
 
   function init() {
     if (!ac) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
+      // iPhones silence web sound while the ringer switch is off unless the page says
+      // it is here to play audio — and for an ASMR toy, sound is the point.
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* older browsers */ }
       ac = new AC({ latencyHint: 'interactive' });
+      ac.addEventListener('statechange', flush);
       master = ac.createGain();
       master.gain.value = muted ? 0 : 1;
       const comp = ac.createDynamicsCompressor();
@@ -22,9 +44,11 @@ const ASMR = (() => {
       const d = noise.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (ac.state !== 'running') ac.resume();
+    wake();
     return true;
   }
+  // coming back from another app or a locked screen leaves the engine paused
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 
   function chain(pan) {
     const g = ac.createGain();
@@ -41,7 +65,7 @@ const ASMR = (() => {
   // one grain of filtered noise. `level` is roughly the loudness you hear:
   // the gain is compensated for how much of the noise the filter lets through.
   function grain(o) {
-    if (!ac || muted) return;
+    if (!live()) return;
     const t0 = ac.currentTime + (o.t || 0) + 0.005, dur = o.dur || 0.05;
     const type = o.type || 'bandpass', q = o.q || 1, nyq = ac.sampleRate / 2;
     const fm = o.f2 ? Math.sqrt(o.f * o.f2) : o.f;
@@ -64,7 +88,7 @@ const ASMR = (() => {
   }
 
   function tone(o) {
-    if (!ac || muted) return;
+    if (!live()) return;
     const t0 = ac.currentTime + (o.t || 0) + 0.005, dur = o.dur || 0.1;
     const osc = ac.createOscillator();
     osc.type = o.type || 'sine';
@@ -167,12 +191,12 @@ const ASMR = (() => {
       muted = m;
       if (master) master.gain.setTargetAtTime(m ? 0 : 1, ac.currentTime, 0.02);
     },
-    press(fill, pan) { if (ac && !muted && VOICES[fill]) VOICES[fill].press(pan); },
-    release(fill, pan) { if (ac && !muted && VOICES[fill]) VOICES[fill].release(pan); },
+    press(fill, pan) { if (VOICES[fill]) play(() => VOICES[fill].press(pan)); },
+    release(fill, pan) { if (VOICES[fill]) play(() => VOICES[fill].release(pan)); },
     // called every frame: the more the squishy wobbles, the more grains it sheds
     motion(fill, activity, pan, dt) {
       const V = VOICES[fill];
-      if (!ac || muted || !V) return;
+      if (!live() || !V) return;
       const a = Math.min(1, activity * 2.2);
       if (a < 0.05) { acc = 0; return; }
       acc += V.rate * a * dt;
@@ -181,7 +205,7 @@ const ASMR = (() => {
       if (acc > 4) acc = 0;
     },
     ui(kind) {
-      if (!ac || muted) return;
+      if (!live()) return;
       if (kind === 'tick') tone({ f: 520, f2: 780, dur: 0.05, level: 0.05 });
       else if (kind === 'chime') [659, 784, 988, 1319].forEach((f, i) => tone({ t: i * 0.08, f, dur: 0.5, level: 0.06 }));
     },

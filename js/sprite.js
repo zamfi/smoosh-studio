@@ -100,6 +100,10 @@ const Sprite = (() => {
   // ice cream: a scoop with a wavy skirt, sitting on a cone
   const scoopPath = () => union(ell(256, 192, 152, 146), ell(150, 300, 46, 34), ell(222, 316, 48, 36), ell(292, 316, 48, 36), ell(362, 300, 46, 34));
   const conePath = () => roundPoly([[122, 296], [390, 296], [256, 492]], 16);
+  // layer cake: frosting that drips over the edge, sponge layers below, a cherry on top
+  const cakeCap = () => union(superEll(256, 190, 180, 62, 3), ell(112, 252, 30, 38), ell(184, 258, 32, 54), ell(256, 250, 32, 34), ell(328, 260, 32, 58), ell(400, 252, 30, 40));
+  const cakeSide = () => roundPoly([[90, 190], [422, 190], [422, 474], [90, 474]], 34);
+  const cherryPath = () => ell(256, 96, 40, 40);
   const earPink = (d) => mix(d.color, '#ff8fb3', 0.6);
   const SHAPES = {
     mochi: {
@@ -247,6 +251,56 @@ const Sprite = (() => {
         o.shadowColor = 'transparent';
         o.globalCompositeOperation = 'destination-out';  // the scoop sits in front of the cone
         o.fill(scoop);
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(c, 0, 0);
+        ctx.restore();
+      },
+    },
+    cake: {
+      label: 'Cake',
+      build: () => union(cakeCap(), cakeSide(), cherryPath()),
+      face: { y: 364, gap: 58, s: 0.85 }, lightFace: true, hl: [150, 166], top: 56, bot: 474, drip: 0.26,
+      // The colour, pattern and topping belong to the frosting. The sponge, its filling
+      // and the cherry are painted over it, with the frosting cut back out in front.
+      over(ctx, d, size) {
+        const k = size / 512, c = makeCanvas(size), o = c.getContext('2d');
+        const side = cakeSide(), cap = cakeCap(), cherry = cherryPath();
+        o.scale(k, k);
+        const g = o.createLinearGradient(90, 0, 422, 0);
+        g.addColorStop(0, '#fce8bd'); g.addColorStop(1, '#efcc8e');
+        o.fillStyle = g;
+        o.fill(side);
+        o.save();
+        o.clip(side);
+        const r = mulberry32(d.seed + 5);                // crumbs, kept off the face
+        o.fillStyle = 'rgba(176,118,50,.3)';
+        for (let i = 0; i < 90; i++) {
+          const x = 96 + r() * 320, y = 250 + r() * 220, w = 2 + r() * 3, a = r() * 3;
+          if (Math.abs(x - 256) < 104 && y > 338 && y < 412) continue;
+          o.beginPath(); o.ellipse(x, y, w, w * 0.7, a, 0, TAU); o.fill();
+        }
+        for (const y of [316, 416]) {                    // two stripes of filling
+          o.fillStyle = 'rgba(150,90,40,.22)'; o.fillRect(80, y + 4, 352, 14);
+          o.fillStyle = lighten(d.color, 0.1); o.fillRect(80, y, 352, 14);
+          o.fillStyle = 'rgba(255,255,255,.4)'; o.fillRect(80, y + 2, 352, 3);
+        }
+        o.restore();
+        o.globalCompositeOperation = 'source-atop';      // the frosting's shadow falls on the sponge
+        o.shadowColor = 'rgba(120,70,25,.38)'; o.shadowBlur = 14 * k; o.shadowOffsetY = 9 * k;
+        o.fill(cap);
+        o.shadowColor = 'transparent';
+        o.globalCompositeOperation = 'destination-out';  // the frosting sits in front of the sponge
+        o.fill(cap);
+        o.globalCompositeOperation = 'source-over';      // and the cherry sits on the frosting
+        const cg = o.createRadialGradient(242, 80, 4, 256, 96, 44);
+        cg.addColorStop(0, '#ff8a9c'); cg.addColorStop(0.5, '#ea2c50'); cg.addColorStop(1, '#b4123a');
+        o.shadowColor = 'rgba(120,30,60,.35)'; o.shadowBlur = 10 * k; o.shadowOffsetY = 6 * k;
+        o.fillStyle = cg;
+        o.fill(cherry);
+        o.shadowColor = 'transparent';
+        o.fillStyle = 'rgba(255,255,255,.8)';
+        o.beginPath(); o.ellipse(242, 78, 10, 6, -0.6, 0, TAU); o.fill();
         ctx.save();
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.drawImage(c, 0, 0);
@@ -415,7 +469,8 @@ const Sprite = (() => {
   // ---------- face ----------
   function drawFace(ctx, d, sh) {
     const f = sh.face, s = f.s, x = 256, y = f.y, gap = f.gap;
-    const dark = luma(d.color) < 0.42 || d.pattern === 'galaxy';
+    // a face that sits on something pale (cake sponge) keeps dark ink whatever the colour
+    const dark = !sh.lightFace && (luma(d.color) < 0.42 || d.pattern === 'galaxy');
     const ink = dark ? '#fff7f2' : INK;
     const eyeInk = sh.darkEyes ? INK : ink;
     const shine = eyeInk === INK ? '#ffffff' : '#5b3a66';
