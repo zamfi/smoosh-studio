@@ -1,0 +1,113 @@
+<!doctype html>
+<!-- Draws the app's cover art with the game's own squishy renderer.
+       cover.html?mode=icon&w=512&h=512      square app icon (full bleed)
+       cover.html?mode=round&w=64&h=64       icon with rounded corners (browser tab)
+       cover.html?mode=cover&w=1200&h=630    wide picture shown when a link is shared
+     tools/make-covers.sh turns these into the PNG files in icons/. -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>Smoosh Studio cover art</title>
+<style>html, body { margin: 0; background: transparent; overflow: hidden; } canvas { display: block; }</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="../js/sprite.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const mode = q.get('mode') || 'icon';
+const W = +q.get('w') || 512, H = +q.get('h') || 512;
+const c = document.getElementById('c');
+c.width = W; c.height = H;
+const ctx = c.getContext('2d');
+const TAU = Math.PI * 2;
+
+const HERO = { shape: 'bunny', color: '#ffc6dc', pattern: 'none', topping: 'none', eyes: 'sparkle', mouth: 'cat', blush: 'rosy', fill: 'mochi', magic: 'glow', seed: 7, name: 'Mochi Bun' };
+
+// a four-pointed sparkle with a soft glow
+function sparkle(x, y, r, color, rot = 0) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot);
+  ctx.shadowColor = color === '#ffffff' ? 'rgba(255,170,215,.9)' : 'rgba(255,190,80,.8)';
+  ctx.shadowBlur = r * 0.7;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.quadraticCurveTo(0, 0, r * 0.72, 0);
+  ctx.quadraticCurveTo(0, 0, 0, r);
+  ctx.quadraticCurveTo(0, 0, -r * 0.72, 0);
+  ctx.quadraticCurveTo(0, 0, 0, -r);
+  ctx.fill();
+  ctx.restore();
+}
+function dot(x, y, r, color) {
+  ctx.save();
+  ctx.fillStyle = color; ctx.shadowColor = 'rgba(255,255,255,.9)'; ctx.shadowBlur = r * 2;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function backdrop() {
+  const g = ctx.createLinearGradient(0, 0, W * 0.35, H);
+  g.addColorStop(0, '#ffd3e6'); g.addColorStop(0.55, '#f3cdf3'); g.addColorStop(1, '#cfc4ff');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+// the squishy, sitting in a pool of light with a soft shadow under it
+function hero(cx, cy, size) {
+  const glow = ctx.createRadialGradient(cx, cy, size * 0.1, cx, cy, size * 0.72);
+  glow.addColorStop(0, 'rgba(255,255,255,.85)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(cx - size, cy - size, size * 2, size * 2);
+  ctx.save();
+  ctx.fillStyle = 'rgba(120,60,130,.2)'; ctx.filter = `blur(${size * 0.03}px)`;
+  ctx.beginPath(); ctx.ellipse(cx, cy + size * 0.415, size * 0.3, size * 0.045, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+  const px = Math.round(size);
+  ctx.drawImage(Sprite.render(HERO, px), cx - px / 2, cy - px / 2);
+}
+// sparkles placed around a squishy of the given size: [dx, dy, radius, gold?, tilt] in squishy sizes
+const AROUND = [
+  [-0.5, -0.33, 0.1, 0, 0], [0.5, -0.36, 0.075, 1, 0.2], [0.55, 0.1, 0.05, 0, 0], [-0.53, 0.2, 0.06, 1, -0.2],
+  [0.42, 0.4, 0.04, 1, 0], [-0.36, -0.52, 0.035, 1, 0], [0.02, -0.5, 0.03, 0, 0],
+];
+const DOTS = [[-0.42, 0.42, 0.012], [0.58, -0.14, 0.01], [-0.58, -0.08, 0.01], [0.16, -0.56, 0.009], [0.52, 0.3, 0.008], [-0.3, -0.38, 0.008]];
+function sparklesAround(cx, cy, size, big = 1) {
+  for (const [dx, dy, r, gold, rot] of AROUND) sparkle(cx + dx * size, cy + dy * size, r * size * big, gold ? '#ffe28a' : '#ffffff', rot);
+  for (const [dx, dy, r] of DOTS) dot(cx + dx * size, cy + dy * size, r * size * big, '#ffffff');
+}
+
+if (mode === 'round') {
+  const r = W * 0.22;
+  ctx.beginPath(); ctx.roundRect(0, 0, W, H, r); ctx.clip();
+}
+backdrop();
+if (mode === 'cover') {
+  const size = H * 0.86, cx = W * 0.27, cy = H * 0.52;
+  hero(cx, cy, size);
+  sparklesAround(cx, cy, size * 0.86);
+  // a few more sparkles drifting out to the right
+  sparkle(W * 0.93, H * 0.17, H * 0.07, '#ffffff'); sparkle(W * 0.87, H * 0.83, H * 0.05, '#ffe28a', 0.2);
+  sparkle(W * 0.58, H * 0.14, H * 0.035, '#ffe28a'); dot(W * 0.96, H * 0.6, H * 0.012, '#ffffff'); dot(W * 0.7, H * 0.9, H * 0.01, '#ffffff');
+  const font = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif';
+  const tx = W * 0.52;
+  ctx.textBaseline = 'alphabetic';
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,255,255,.9)'; ctx.shadowOffsetY = H * 0.008;
+  ctx.fillStyle = '#f04d8c'; ctx.font = `900 ${H * 0.215}px ${font}`;
+  ctx.fillText('Smoosh', tx, H * 0.45);
+  ctx.fillStyle = 'rgba(74,47,69,.82)'; ctx.font = `700 ${H * 0.215}px ${font}`;
+  ctx.fillText('Studio', tx, H * 0.66);
+  ctx.restore();
+  ctx.fillStyle = 'rgba(74,47,69,.7)'; ctx.font = `600 ${H * 0.062}px ${font}`;
+  ctx.fillText('Make a squishy. Squish it.', tx + H * 0.008, H * 0.79);
+} else {
+  // sparkles are drawn larger here so they still read when the icon is tiny
+  const size = W * 0.84, cx = W / 2, cy = H * 0.54;
+  hero(cx, cy, size);
+  sparklesAround(cx, cy, W * 0.76, 1.45);
+}
+document.title = 'ready';
+</script>
+</body>
+</html>
