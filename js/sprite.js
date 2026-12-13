@@ -108,6 +108,45 @@ const Sprite = (() => {
   const PLEATS = [-158, -135, -112, -90, -68, -45, -22].map((a) => a * Math.PI / 180);
   const dumplingPath = () => union(ell(256, 320, 200, 136),
     ...PLEATS.map((a) => ell(256 + 188 * Math.cos(a), 320 + 128 * Math.sin(a), 36, 36)));
+  // boba tea: a cup of tea with a domed lid, a fat straw and pearls at the bottom
+  const bobaCup = () => roundPoly([[122, 176], [390, 176], [356, 472], [156, 472]], 30);
+  const bobaRim = () => roundPoly([[104, 164], [408, 164], [408, 198], [104, 198]], 14);
+  const bobaDome = () => ell(256, 180, 140, 70);
+  const bobaStraw = () => roundPoly([[300, 36], [342, 50], [286, 196], [244, 182]], 9);
+  // rainbow: an arch standing on two little clouds
+  const rainbowArch = () => {
+    const p = new Path2D();
+    p.moveTo(60, 404); p.lineTo(60, 346);
+    p.arc(256, 346, 196, Math.PI, TAU);
+    p.lineTo(452, 404); p.lineTo(336, 404); p.lineTo(336, 346);
+    p.arc(256, 346, 80, TAU, Math.PI, true);
+    p.lineTo(176, 404);
+    p.closePath();
+    return p;
+  };
+  const cloudPuff = (m) => [ell(m(74), 420, 40, 34), ell(m(118), 396, 50, 46), ell(m(166), 418, 44, 38), ell(m(120), 434, 70, 28)];
+  const rainbowClouds = () => union(...cloudPuff((x) => x), ...cloudPuff((x) => 512 - x));
+  const RAINBOW = ['#ff8fa3', '#ffb877', '#ffe57a', '#a4e6a2', '#8fd0ff', '#c3a6ff'];
+  // sushi: a slice of fish draped over a block of rice
+  const sushiRice = () => superEll(256, 356, 184, 106, 3.2);
+  const sushiFish = () => union(superEll(256, 236, 206, 88, 2.6), ell(78, 268, 38, 56), ell(434, 268, 38, 56));
+  // Paints a part that keeps its own colours (cone, rice…) on a separate canvas, lets the
+  // coloured part in `front` cast a shadow on it, then cuts `front` out so it sits on top.
+  function behind(ctx, size, front, shadow, paint) {
+    const k = size / 512, c = makeCanvas(size), o = c.getContext('2d');
+    o.scale(k, k);
+    paint(o);
+    o.globalCompositeOperation = 'source-atop';
+    o.shadowColor = shadow; o.shadowBlur = 14 * k; o.shadowOffsetY = 9 * k;
+    o.fill(front);
+    o.shadowColor = 'transparent';
+    o.globalCompositeOperation = 'destination-out';
+    o.fill(front);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(c, 0, 0);
+    ctx.restore();
+  }
   const earPink = (d) => mix(d.color, '#ff8fb3', 0.6);
   const SHAPES = {
     mochi: {
@@ -341,6 +380,108 @@ const Sprite = (() => {
         ctx.lineWidth = 6;
         ctx.beginPath(); ctx.ellipse(256, 338, 168, 100, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
         ctx.restore();
+      },
+    },
+    boba: {
+      label: 'Boba tea',
+      build: () => union(bobaCup(), bobaRim(), bobaDome(), bobaStraw()),
+      face: { y: 296, gap: 54, s: 0.95 }, hl: [172, 252], top: 110, bot: 472, drip: 0.33,
+      // The colour is the tea (a topping floats on it like foam). Painted over it:
+      // the straw, the clear dome, the lid's rim and the pearls sunk to the bottom.
+      over(ctx, d, size) {
+        const k = size / 512, straw = bobaStraw();
+        ctx.save();
+        ctx.fillStyle = moodColor(d.color);
+        ctx.fill(straw);
+        ctx.save();                                       // candy stripes round the straw
+        ctx.clip(straw);
+        ctx.translate(293, 116); ctx.rotate(Math.atan2(-146, 56) + 0.5);
+        ctx.fillStyle = 'rgba(255,255,255,.55)';
+        for (let x = -120; x <= 120; x += 34) ctx.fillRect(x, -80, 14, 160);
+        ctx.restore();
+        ctx.save();                                       // the dome is clear plastic: milky, with a glint
+        ctx.beginPath(); ctx.rect(0, 0, 512, 166); ctx.clip();
+        ctx.fillStyle = 'rgba(255,255,255,.6)';
+        ctx.fill(bobaDome());
+        ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.ellipse(256, 180, 118, 52, 0, Math.PI * 1.12, Math.PI * 1.36); ctx.stroke();
+        ctx.restore();
+        ctx.shadowColor = 'rgba(70,30,50,.28)'; ctx.shadowBlur = 9 * k; ctx.shadowOffsetY = 6 * k;
+        ctx.fillStyle = '#fffaf5';
+        ctx.fill(bobaRim());
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle = 'rgba(190,160,175,.35)';
+        ctx.fillRect(104, 188, 304, 10);
+        ctx.clip(bobaCup());                              // pearls
+        const r = mulberry32(d.seed + 23);
+        const pearl = (x, y) => {
+          x += (r() - 0.5) * 12; y += (r() - 0.5) * 10;
+          ctx.fillStyle = '#3d2530';
+          ctx.beginPath(); ctx.arc(x, y, 16, 0, TAU); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.45)';
+          ctx.beginPath(); ctx.arc(x - 5, y - 6, 4.5, 0, TAU); ctx.fill();
+        };
+        for (const x of [216, 256, 298]) pearl(x, 394);
+        for (const x of [196, 236, 276, 316]) pearl(x, 420);
+        for (const x of [176, 216, 256, 296, 336]) pearl(x, 448);
+        ctx.restore();
+      },
+    },
+    rainbow: {
+      label: 'Rainbow',
+      build: () => union(rainbowArch(), rainbowClouds()),
+      face: { y: 207, gap: 50, s: 0.85 }, lightFace: true, hl: [128, 264], top: 352, bot: 462, drip: 0.2,
+      // The colour, pattern and topping belong to the clouds; the arch is always a rainbow.
+      over(ctx, d, size) {
+        behind(ctx, size, rainbowClouds(), 'rgba(90,70,130,.3)', (o) => {
+          o.save();
+          o.clip(rainbowArch());
+          const w = (196 - 80) / RAINBOW.length;
+          o.lineWidth = w + 1.5;
+          RAINBOW.forEach((col, i) => {
+            const rad = 196 - (i + 0.5) * w;
+            o.strokeStyle = col;
+            o.beginPath();
+            o.moveTo(256 - rad, 410); o.lineTo(256 - rad, 346);
+            o.arc(256, 346, rad, Math.PI, TAU);
+            o.lineTo(256 + rad, 410);
+            o.stroke();
+          });
+          o.restore();
+        });
+      },
+    },
+    sushi: {
+      label: 'Sushi',
+      build: () => union(sushiRice(), sushiFish()),
+      face: { y: 384, gap: 58, s: 0.9 }, lightFace: true, hl: [150, 198], top: 148, bot: 462, drip: 0.22,
+      // The colour, pattern and topping belong to the fish; the rice is always rice.
+      deco(ctx) {                                         // pale stripes of fat across the fish
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,.42)'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+        for (let x = 96; x <= 500; x += 68) {
+          ctx.beginPath(); ctx.moveTo(x, 140); ctx.quadraticCurveTo(x + 8, 240, x - 46, 334); ctx.stroke();
+        }
+        ctx.restore();
+      },
+      over(ctx, d, size) {
+        behind(ctx, size, sushiFish(), 'rgba(110,70,60,.32)', (o) => {
+          const rice = sushiRice();
+          const g = o.createLinearGradient(0, 250, 0, 462);
+          g.addColorStop(0, '#fffdf7'); g.addColorStop(1, '#f1eadc');
+          o.fillStyle = g;
+          o.fill(rice);
+          o.save();
+          o.clip(rice);
+          const r = mulberry32(d.seed + 31);              // grains of rice, kept off the face
+          o.fillStyle = 'rgba(255,255,255,.95)'; o.strokeStyle = 'rgba(176,160,132,.45)'; o.lineWidth = 1.6;
+          for (let i = 0; i < 90; i++) {
+            const x = 76 + r() * 360, y = 300 + r() * 160, a = r() * 3;
+            if (Math.abs(x - 256) < 106 && y > 352 && y < 434) continue;
+            o.beginPath(); o.ellipse(x, y, 10, 5.5, a, 0, TAU); o.fill(); o.stroke();
+          }
+          o.restore();
+        });
       },
     },
   };

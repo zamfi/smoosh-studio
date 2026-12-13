@@ -20,6 +20,7 @@
     heart: ['Sweetheart', 'Lovebug', 'Darling'], cloud: ['Nimbus', 'Cumulus', 'Drift'], ghost: ['Boo', 'Wisp', 'Spook'],
     donut: ['Sprinkle', 'Glaze', 'Ring'], cone: ['Scoop', 'Sundae', 'Swirl'],
     cake: ['Cake', 'Sponge', 'Gateau'], dumpling: ['Dumpling', 'Gyoza', 'Potsticker'],
+    boba: ['Boba', 'Bubble Tea', 'Pearl'], rainbow: ['Rainbow', 'Skybow', 'Prism'], sushi: ['Sushi', 'Nigiri', 'Sashimi'],
   };
   const newName = (shape) => pick(ADJ) + ' ' + pick(NOUN[shape] || ['Squish']);
 
