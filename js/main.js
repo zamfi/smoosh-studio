@@ -21,6 +21,7 @@
     donut: ['Sprinkle', 'Glaze', 'Ring'], cone: ['Scoop', 'Sundae', 'Swirl'],
     cake: ['Cake', 'Sponge', 'Gateau'], dumpling: ['Dumpling', 'Gyoza', 'Potsticker'],
     boba: ['Boba', 'Bubble Tea', 'Pearl'], rainbow: ['Rainbow', 'Skybow', 'Prism'], sushi: ['Sushi', 'Nigiri', 'Sashimi'],
+    cupcake: ['Cupcake', 'Muffin', 'Frosting'],
   };
   const newName = (shape) => pick(ADJ) + ' ' + pick(NOUN[shape] || ['Squish']);
 

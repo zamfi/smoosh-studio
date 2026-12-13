@@ -147,6 +147,22 @@ const Sprite = (() => {
     ctx.drawImage(c, 0, 0);
     ctx.restore();
   }
+  // cupcake: a swirl of frosting in three tiers, a cherry, and a pleated paper case
+  const cupcakeFrosting = () => union(ell(256, 270, 176, 62), ell(256, 196, 132, 56), ell(256, 132, 84, 48));
+  const cupcakeCase = () => roundPoly([[112, 296], [400, 296], [356, 472], [156, 472]], 22);
+  // a glossy red cherry with a soft shadow under it (k = canvas pixels per design unit)
+  function paintCherry(o, x, y, r, k) {
+    const g = o.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.1);
+    g.addColorStop(0, '#ff8a9c'); g.addColorStop(0.5, '#ea2c50'); g.addColorStop(1, '#b4123a');
+    o.save();
+    o.shadowColor = 'rgba(120,30,60,.35)'; o.shadowBlur = 10 * k; o.shadowOffsetY = 6 * k;
+    o.fillStyle = g;
+    o.beginPath(); o.arc(x, y, r, 0, TAU); o.fill();
+    o.shadowColor = 'transparent';
+    o.fillStyle = 'rgba(255,255,255,.8)';
+    o.beginPath(); o.ellipse(x - r * 0.35, y - r * 0.45, r * 0.25, r * 0.15, -0.6, 0, TAU); o.fill();
+    o.restore();
+  }
   const earPink = (d) => mix(d.color, '#ff8fb3', 0.6);
   const SHAPES = {
     mochi: {
@@ -308,7 +324,7 @@ const Sprite = (() => {
       // and the cherry are painted over it, with the frosting cut back out in front.
       over(ctx, d, size) {
         const k = size / 512, c = makeCanvas(size), o = c.getContext('2d');
-        const side = cakeSide(), cap = cakeCap(), cherry = cherryPath();
+        const side = cakeSide(), cap = cakeCap();
         o.scale(k, k);
         const g = o.createLinearGradient(90, 0, 422, 0);
         g.addColorStop(0, '#fce8bd'); g.addColorStop(1, '#efcc8e');
@@ -336,14 +352,7 @@ const Sprite = (() => {
         o.globalCompositeOperation = 'destination-out';  // the frosting sits in front of the sponge
         o.fill(cap);
         o.globalCompositeOperation = 'source-over';      // and the cherry sits on the frosting
-        const cg = o.createRadialGradient(242, 80, 4, 256, 96, 44);
-        cg.addColorStop(0, '#ff8a9c'); cg.addColorStop(0.5, '#ea2c50'); cg.addColorStop(1, '#b4123a');
-        o.shadowColor = 'rgba(120,30,60,.35)'; o.shadowBlur = 10 * k; o.shadowOffsetY = 6 * k;
-        o.fillStyle = cg;
-        o.fill(cherry);
-        o.shadowColor = 'transparent';
-        o.fillStyle = 'rgba(255,255,255,.8)';
-        o.beginPath(); o.ellipse(242, 78, 10, 6, -0.6, 0, TAU); o.fill();
+        paintCherry(o, 256, 96, 40, k);
         ctx.save();
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.drawImage(c, 0, 0);
@@ -482,6 +491,47 @@ const Sprite = (() => {
           }
           o.restore();
         });
+      },
+    },
+    cupcake: {
+      label: 'Cupcake',
+      build: () => union(cupcakeFrosting(), cupcakeCase(), ell(256, 78, 34, 34)),
+      face: { y: 392, gap: 56, s: 0.9 }, lightFace: true, hl: [150, 240], top: 44, bot: 472, drip: 0.2,
+      // The colour, pattern and topping belong to the frosting. The paper case is always
+      // a pale colour from the other side of the colour wheel, so the face stays readable.
+      over(ctx, d, size) {
+        const k = size / 512;
+        const fold = rgba(darken(d.color, 0.6), 0.28);
+        ctx.save();                                       // a crease under each tier of the swirl
+        ctx.lineCap = 'round';
+        for (const [cy, rx, ry] of [[196, 132, 56], [132, 84, 48]]) {
+          ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.ellipse(256, cy + 6, rx, ry, 0, Math.PI * 0.16, Math.PI * 0.84); ctx.stroke();
+          ctx.strokeStyle = fold; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.ellipse(256, cy, rx, ry, 0, Math.PI * 0.14, Math.PI * 0.86); ctx.stroke();
+        }
+        ctx.restore();
+        const paper = lighten(moodColor(d.color), 0.38);
+        behind(ctx, size, cupcakeFrosting(), 'rgba(90,50,80,.32)', (o) => {
+          const wrap = cupcakeCase();
+          const g = o.createLinearGradient(112, 0, 400, 0);
+          g.addColorStop(0, lighten(paper, 0.3)); g.addColorStop(1, paper);
+          o.fillStyle = g;
+          o.fill(wrap);
+          o.save();
+          o.clip(wrap);
+          o.fillStyle = rgba(darken(paper, 0.5), 0.16);   // pleats, fanning out towards the top
+          for (let i = 0; i < 12; i += 2) {
+            o.beginPath();
+            o.moveTo(112 + i * 24, 290); o.lineTo(112 + (i + 1) * 24, 290);
+            o.lineTo(156 + (i + 1) * 16.67, 476); o.lineTo(156 + i * 16.67, 476);
+            o.closePath(); o.fill();
+          }
+          o.restore();
+        });
+        ctx.save();
+        paintCherry(ctx, 256, 78, 34, k);
+        ctx.restore();
       },
     },
   };
