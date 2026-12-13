@@ -104,6 +104,10 @@ const Sprite = (() => {
   const cakeCap = () => union(superEll(256, 190, 180, 62, 3), ell(112, 252, 30, 38), ell(184, 258, 32, 54), ell(256, 250, 32, 34), ell(328, 260, 32, 58), ell(400, 252, 30, 40));
   const cakeSide = () => roundPoly([[90, 190], [422, 190], [422, 474], [90, 474]], 34);
   const cherryPath = () => ell(256, 96, 40, 40);
+  // dumpling: a plump half-moon with a row of pinched pleats along the top
+  const PLEATS = [-158, -135, -112, -90, -68, -45, -22].map((a) => a * Math.PI / 180);
+  const dumplingPath = () => union(ell(256, 320, 200, 136),
+    ...PLEATS.map((a) => ell(256 + 188 * Math.cos(a), 320 + 128 * Math.sin(a), 36, 36)));
   const earPink = (d) => mix(d.color, '#ff8fb3', 0.6);
   const SHAPES = {
     mochi: {
@@ -304,6 +308,38 @@ const Sprite = (() => {
         ctx.save();
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.drawImage(c, 0, 0);
+        ctx.restore();
+      },
+    },
+    dumpling: {
+      label: 'Dumpling',
+      build: dumplingPath,
+      face: { y: 348, gap: 62, s: 1 }, hl: [134, 292], top: 156, bot: 456, drip: 0.24,
+      // The folds are drawn over the pattern and topping so the pleats always show:
+      // a seam where the wrapper is pinched shut, and a crease running up between each pleat.
+      over(ctx, d) {
+        const fold = rgba(darken(d.color, 0.6), 0.3), lit = 'rgba(255,255,255,.5)';
+        ctx.save();
+        ctx.lineCap = 'round';
+        const crease = (x0, y0, x1, y1, w) => {
+          const bend = x0 < 256 ? 0.12 : -0.12;          // each side bows outwards, like a fan
+          const mx = (x0 + x1) / 2 + (y1 - y0) * bend, my = (y0 + y1) / 2 - (x1 - x0) * bend;
+          ctx.lineWidth = w;
+          ctx.strokeStyle = lit;
+          ctx.beginPath(); ctx.moveTo(x0 + 4, y0 + 3); ctx.quadraticCurveTo(mx + 4, my + 3, x1 + 4, y1 + 3); ctx.stroke();
+          ctx.strokeStyle = fold;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
+        };
+        for (let i = 0; i < PLEATS.length - 1; i++) {
+          const v = (PLEATS[i] + PLEATS[i + 1]) / 2, w = v + (-Math.PI / 2 - v) * 0.1;   // lean in towards the middle
+          crease(256 + 197 * Math.cos(v), 320 + 133 * Math.sin(v), 256 + 166 * Math.cos(w), 338 + 98 * Math.sin(w), 5);
+        }
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = lit;
+        ctx.beginPath(); ctx.ellipse(256, 344, 168, 100, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+        ctx.strokeStyle = fold;
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.ellipse(256, 338, 168, 100, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
         ctx.restore();
       },
     },
